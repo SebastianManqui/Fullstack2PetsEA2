@@ -1,4 +1,3 @@
-// src/pages/store/Contacto.jsx
 import React, { useState } from 'react';
 
 function Contacto() {

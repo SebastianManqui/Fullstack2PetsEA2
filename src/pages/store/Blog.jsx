@@ -1,4 +1,3 @@
-// src/pages/store/Blog.jsx
 import React from 'react';
 
 function Blog() {

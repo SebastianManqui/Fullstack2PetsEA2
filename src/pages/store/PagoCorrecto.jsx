@@ -1,4 +1,3 @@
-// src/pages/store/PagoCorrecto.jsx
 import React from 'react';
 
 function PagoCorrecto() {

@@ -1,8 +1,6 @@
-// src/pages/store/Store.spec.js
 import React, { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-// --- COMPONENTES SIMPLES PARA LAS PRUEBAS ---
 const Titulo = () => <h1>Tienda PETS</h1>;
 
 const ListaMascotas = () => (
@@ -37,10 +35,8 @@ const FormularioLogin = ({ onSubmit }) => (
   </form>
 );
 
-// --- SUITE DE 10 PRUEBAS UNITARIAS ---
 describe('10 Pruebas Unitarias Simples - PETS', () => {
 
-  // 1. RENDERIZADO
   it('1. Renderiza un título en pantalla', () => {
     render(<Titulo />);
     expect(screen.getByText('Tienda PETS')).not.toBeNull();
@@ -62,7 +58,6 @@ describe('10 Pruebas Unitarias Simples - PETS', () => {
     expect(screen.getByText('Error al iniciar sesión')).not.toBeNull();
   });
 
-  // 2. PROPIEDADES (PROPS)
   it('5. Props: Recibe y muestra la etiqueta del botón', () => {
     render(<BotonSimple texto="Comprar Ahora" />);
     expect(screen.getByText('Comprar Ahora')).not.toBeNull();
@@ -75,7 +70,6 @@ describe('10 Pruebas Unitarias Simples - PETS', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  // 3. ESTADO (STATE)
   it('7. Estado: Inicia con el campo de texto vacío', () => {
     render(<CampoTexto />);
     const input = screen.getByLabelText('nombre');
@@ -89,7 +83,6 @@ describe('10 Pruebas Unitarias Simples - PETS', () => {
     expect(input.value).toBe('Comida Gato');
   });
 
-  // 4. EVENTOS
   it('9. Eventos: Simula un clic directo en un botón', () => {
     const spy = jasmine.createSpy('onClick');
     render(<button onClick={spy}>Enviar</button>);

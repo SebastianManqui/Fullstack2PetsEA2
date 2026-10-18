@@ -1,4 +1,3 @@
-// src/pages/store/Categoria.jsx
 import React, { useState } from 'react';
 import { agregarAlCarrito } from '../../data/dataService';
 

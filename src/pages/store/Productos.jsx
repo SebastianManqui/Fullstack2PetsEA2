@@ -1,4 +1,3 @@
-// src/pages/store/Productos.jsx
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getProductos, agregarAlCarrito } from '../../data/dataService';

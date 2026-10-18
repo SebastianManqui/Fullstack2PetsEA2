@@ -1,4 +1,3 @@
-// src/pages/store/Nosotros.jsx
 import React from 'react';
 
 function Nosotros() {

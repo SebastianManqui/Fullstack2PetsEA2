@@ -1,4 +1,3 @@
-// src/pages/store/Ofertas.jsx
 import React, { useState } from 'react';
 import { agregarAlCarrito } from '../../data/dataService';
 
@@ -82,7 +81,7 @@ function Ofertas() {
           OFERTAS DEL MES PETS 🐾
         </h1>
         <p style={{ fontSize: '15px', color: '#6c757d', margin: 0 }}>
-          Descuentos exclusivos en alimentos seleccionados y accesorios. ¡Aprovecha antes de que se agoten!
+          Descuentos exclusivos en alimentos seleccionados y accesorios
         </p>
       </div>
 

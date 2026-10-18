@@ -1,4 +1,3 @@
-// src/pages/store/Checkout.jsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { obtenerCarrito, obtenerTotalCarrito, vaciarCarrito } from '../../data/dataService';
