@@ -83,7 +83,7 @@ describe('10 Pruebas Unitarias Simples - PETS', () => {
     expect(input.value).toBe('Comida Gato');
   });
 
-  it('9. Eventos: Simula un clic directo en un botón', () => {
+  it('9. Eventos: Simula un clic directo en un boton', () => {
     const spy = jasmine.createSpy('onClick');
     render(<button onClick={spy}>Enviar</button>);
     fireEvent.click(screen.getByText('Enviar'));
