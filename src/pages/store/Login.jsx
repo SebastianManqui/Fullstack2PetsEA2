@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { loginUsuario } from '../../data/dataService';
 
 function Login() {
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!correo.trim() || !password.trim()) {
@@ -21,11 +23,21 @@ function Login() {
     }
 
     setError('');
+    setCargando(true);
 
-    if (correo.toLowerCase().includes('admin')) {
-      navigate('/admin');
-    } else {
-      navigate('/');
+    try {
+      const data = await loginUsuario(correo, password);
+      const rol = (data?.usuario?.rol || '').toUpperCase();
+
+      if (rol.includes('ADMIN')) {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
+    } catch (err) {
+      setError(err.message || 'Credenciales incorrectas o error de conexión.');
+    } finally {
+      setCargando(false);
     }
   };
 
@@ -78,8 +90,12 @@ function Login() {
               />
             </div>
 
-            <button type="submit" className="btn btn-success w-100 text-uppercase fw-bold py-2 mt-3">
-              Ingresar
+            <button
+              type="submit"
+              disabled={cargando}
+              className="btn btn-success w-100 text-uppercase fw-bold py-2 mt-3"
+            >
+              {cargando ? 'Ingresando...' : 'Ingresar'}
             </button>
 
             <p className="text-center mt-4 mb-0 text-muted small">

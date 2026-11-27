@@ -1,16 +1,27 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { obtenerCarrito, obtenerTotalCarrito, vaciarCarrito } from '../../data/dataService';
+import {
+  obtenerCarrito,
+  obtenerTotalCarrito,
+  vaciarCarrito,
+  crearBoleta,
+  fetchProductos,
+  obtenerUsuarioSesion
+} from '../../data/dataService';
 
 function Checkout() {
   const navigate = useNavigate();
   const itemsCarrito = obtenerCarrito();
   const total = obtenerTotalCarrito();
+  const usuarioSesion = obtenerUsuarioSesion();
+
+  const [procesando, setProcesando] = useState(false);
+  const [errorApi, setErrorApi] = useState('');
 
   const [formData, setFormData] = useState({
-    nombre: '',
-    apellidos: '',
-    correo: '',
+    nombre: usuarioSesion?.nombre || '',
+    apellidos: usuarioSesion?.apellidos || '',
+    correo: usuarioSesion?.correo || '',
     calle: '',
     departamento: '',
     region: 'Región Metropolitana de Santiago',
@@ -21,34 +32,83 @@ function Checkout() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errorApi) setErrorApi('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const ordenGuardada = {
-      nroOrden: Math.floor(10000000 + Math.random() * 90000000).toString(),
-      codigoOrden: 'ORDER' + Math.floor(10000 + Math.random() * 90000),
-      cliente: {
+    if (itemsCarrito.length === 0) {
+      setErrorApi('Tu carrito está vacío.');
+      return;
+    }
+
+    setProcesando(true);
+    setErrorApi('');
+
+    try {
+      // Asegura que cada producto tenga su ID numérico de MySQL
+      let catalogoActual = [];
+      if (itemsCarrito.some((i) => !i.id)) {
+        catalogoActual = await fetchProductos();
+      }
+
+      const itemsPayload = itemsCarrito.map((item) => {
+        const encontrado = item.id
+          ? item
+          : catalogoActual.find((p) => p.codigo === item.codigo);
+
+        return {
+          productoId: encontrado?.id,
+          cantidad: item.cantidad
+        };
+      });
+
+      if (itemsPayload.some((i) => !i.productoId)) {
+        throw new Error('Uno de los productos del carrito ya no existe en el catálogo. Vacía el carrito y vuelve a agregarlos.');
+      }
+
+      const payloadBoleta = {
         nombre: formData.nombre,
         apellidos: formData.apellidos,
-        correo: formData.correo
-      },
-      direccion: {
+        correo: formData.correo,
         calle: formData.calle,
         departamento: formData.departamento,
         region: formData.region,
         comuna: formData.comuna,
-        indicaciones: formData.indicaciones
-      },
-      items: itemsCarrito,
-      total: total
-    };
+        indicaciones: formData.indicaciones,
+        items: itemsPayload
+      };
 
-    localStorage.setItem('pets_ultima_orden', JSON.stringify(ordenGuardada));
-    vaciarCarrito();
+      const boletaCreada = await crearBoleta(payloadBoleta);
 
-    navigate('/pago-correcto');
+      const ordenGuardada = {
+        nroOrden: boletaCreada?.id?.toString() || Math.floor(10000000 + Math.random() * 90000000).toString(),
+        codigoOrden: boletaCreada?.numero || boletaCreada?.codigo || `BOLETA-${boletaCreada?.id || 'OK'}`,
+        cliente: {
+          nombre: formData.nombre,
+          apellidos: formData.apellidos,
+          correo: formData.correo
+        },
+        direccion: {
+          calle: formData.calle,
+          departamento: formData.departamento,
+          region: formData.region,
+          comuna: formData.comuna,
+          indicaciones: formData.indicaciones
+        },
+        items: itemsCarrito,
+        total: boletaCreada?.total ?? total
+      };
+
+      localStorage.setItem('pets_ultima_orden', JSON.stringify(ordenGuardada));
+      vaciarCarrito();
+      navigate('/pago-correcto');
+    } catch (err) {
+      setErrorApi(err.message || 'Error al registrar la compra en el servidor.');
+    } finally {
+      setProcesando(false);
+    }
   };
 
   return (
@@ -63,6 +123,12 @@ function Checkout() {
           Total a pagar: ${total.toLocaleString()}
         </div>
       </div>
+
+      {errorApi && (
+        <div style={{ backgroundColor: '#f8d7da', color: '#721c24', padding: '12px', borderRadius: '6px', marginBottom: '20px', fontSize: '14px', fontWeight: 'bold' }}>
+          {errorApi}
+        </div>
+      )}
 
       <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '30px' }}>
         <thead>
@@ -155,8 +221,12 @@ function Checkout() {
         </div>
 
         <div style={{ textAlign: 'right' }}>
-          <button type="submit" style={{ backgroundColor: '#28a745', color: '#ffffff', border: 'none', padding: '12px 25px', borderRadius: '6px', fontWeight: 'bold', fontSize: '16px', cursor: 'pointer' }}>
-            Pagar ahora ${total.toLocaleString()}
+          <button
+            type="submit"
+            disabled={procesando}
+            style={{ backgroundColor: '#28a745', color: '#ffffff', border: 'none', padding: '12px 25px', borderRadius: '6px', fontWeight: 'bold', fontSize: '16px', cursor: 'pointer' }}
+          >
+            {procesando ? 'Procesando compra...' : `Pagar ahora $${total.toLocaleString()}`}
           </button>
         </div>
       </form>

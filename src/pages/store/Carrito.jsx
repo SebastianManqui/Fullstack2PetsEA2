@@ -6,6 +6,7 @@ import {
   eliminarDelCarrito,
   vaciarCarrito,
   obtenerTotalCarrito,
+  fetchProductos,
   getProductos
 } from '../../data/dataService';
 
@@ -22,9 +23,17 @@ function Carrito() {
 
   useEffect(() => {
     recargarCarrito();
-    if (typeof getProductos === 'function') {
-      setProductosDisponibles(getProductos().slice(0, 8));
-    }
+
+    const cargarDisponibles = async () => {
+      try {
+        const lista = await fetchProductos();
+        setProductosDisponibles(lista.slice(0, 8));
+      } catch (err) {
+        setProductosDisponibles(getProductos().slice(0, 8));
+      }
+    };
+
+    cargarDisponibles();
   }, []);
 
   const handleAgregar = (prod) => {
@@ -51,12 +60,12 @@ function Carrito() {
           <h2 style={{ fontSize: '22px', fontWeight: 'bold', marginBottom: '20px', color: '#1a252f' }}>Lista de productos</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '15px' }}>
             {productosDisponibles.map((prod) => (
-              <div key={prod.codigo} style={{ backgroundColor: '#ffffff', borderRadius: '8px', padding: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div key={prod.codigo || prod.id} style={{ backgroundColor: '#ffffff', borderRadius: '8px', padding: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div style={{ height: '100px', backgroundColor: '#f8f9fa', borderRadius: '6px', marginBottom: '10px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <img src={prod.imagen} alt={prod.nombre} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} onError={(e) => { e.target.src = '/img/a.jpg'; }} />
                 </div>
                 <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#2d3748', marginBottom: '4px' }}>{prod.nombre}</div>
-                <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#2b6cb0', marginBottom: '8px' }}>${prod.precio.toLocaleString()}</div>
+                <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#2b6cb0', marginBottom: '8px' }}>${(prod.precio || 0).toLocaleString()}</div>
                 <button onClick={() => handleAgregar(prod)} style={{ backgroundColor: '#1a202c', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '6px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}>
                   Añadir
                 </button>

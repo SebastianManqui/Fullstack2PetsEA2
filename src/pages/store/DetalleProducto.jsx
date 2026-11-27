@@ -1,46 +1,97 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getProductos, agregarAlCarrito } from '../../data/dataService';
+import {
+  fetchProductos,
+  fetchProductoPorId,
+  getProductos,
+  agregarAlCarrito
+} from '../../data/dataService';
+import './DetalleProducto.css';
 
 function DetalleProducto() {
   const { codigo } = useParams();
   const navigate = useNavigate();
 
   const [producto, setProducto] = useState(null);
+  const [relacionados, setRelacionados] = useState([]);
   const [imagenPrincipal, setImagenPrincipal] = useState('');
   const [cantidad, setCantidad] = useState(1);
   const [alerta, setAlerta] = useState('');
-
-  const relacionados = [
-    { codigo: 'PROD01', nombre: 'Dog Chow', imagen: '/img/image1.png' },
-    { codigo: 'DEST02', nombre: 'Juguete Mordedor', imagen: '/img/jugeteperro.jpg' },
-    { codigo: 'DEST03', nombre: 'Cama Acolchada', imagen: '/img/cama.jpg' },
-    { codigo: 'PROD04', nombre: 'Fit Formula', imagen: '/img/a.jpg' }
-  ];
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    const lista = getProductos();
-    const encontrado = lista.find((p) => p.codigo === codigo) || lista[0];
+    const cargarDetalle = async () => {
+      try {
+        setCargando(true);
+        setCantidad(1);
 
-    if (encontrado) {
-      setProducto(encontrado);
-      setImagenPrincipal(encontrado.imagen);
-    }
+        const lista = await fetchProductos();
+        let encontrado = lista.find(
+          (p) => p.codigo === codigo || String(p.id) === String(codigo)
+        );
+
+        if (encontrado?.id) {
+          try {
+            const detalleApi = await fetchProductoPorId(encontrado.id);
+            encontrado = { ...encontrado, ...detalleApi };
+          } catch (_) {
+          }
+        } else if (/^\d+$/.test(codigo)) {
+          encontrado = await fetchProductoPorId(codigo);
+        }
+
+        if (!encontrado && lista.length > 0) {
+          encontrado = lista[0];
+        }
+
+        if (encontrado) {
+          setProducto(encontrado);
+          setImagenPrincipal(encontrado.imagen);
+
+          const otros = lista.filter((p) => p.codigo !== encontrado.codigo);
+          const mismaCategoria = otros.filter(
+            (p) => p.categoria === encontrado.categoria
+          );
+          const sugeridos = (mismaCategoria.length >= 4 ? mismaCategoria : otros).slice(0, 4);
+          setRelacionados(sugeridos);
+        }
+      } catch (err) {
+        const cache = getProductos();
+        const fallback = cache.find((p) => p.codigo === codigo) || cache[0];
+        if (fallback) {
+          setProducto(fallback);
+          setImagenPrincipal(fallback.imagen);
+          setRelacionados(cache.filter((p) => p.codigo !== fallback.codigo).slice(0, 4));
+        }
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    cargarDetalle();
   }, [codigo]);
 
-  if (!producto) {
+  if (cargando) {
     return (
-      <div className="container my-5 text-center">
+      <div className="detalle-estado">
         <h2>Cargando detalle del producto...</h2>
       </div>
     );
   }
 
-  const galeria = [
-    producto.imagen,
-    '/img/image.png',
-    '/img/image1.png'
-  ];
+  if (!producto) {
+    return (
+      <div className="detalle-estado">
+        <h2>Producto no encontrado</h2>
+        <Link to="/productos" className="detalle-btn-volver">
+          Volver al catálogo
+        </Link>
+      </div>
+    );
+  }
+
+  const maxCantidad = producto.stock > 0 ? Math.min(10, producto.stock) : 1;
+  const opcionesCantidad = Array.from({ length: maxCantidad }, (_, i) => i + 1);
 
   const handleAgregarAlCarrito = () => {
     for (let i = 0; i < cantidad; i++) {
@@ -50,127 +101,150 @@ function DetalleProducto() {
     setAlerta(`¡Se agregaron ${cantidad} unidad(es) de ${producto.nombre} al carrito!`);
     setTimeout(() => {
       setAlerta('');
-    }, 3000);
+    }, 3500);
   };
 
+  const claseStock =
+    producto.stock === 0 ? 'agotado' : producto.critico ? 'bajo' : 'disponible';
+
   return (
-    <main className="container my-5" style={{ maxWidth: '1100px' }}>
-      <nav aria-label="breadcrumb" className="mb-4">
-        <ol className="breadcrumb">
-          <li className="breadcrumb-item">
-            <Link to="/" className="text-decoration-none">Home</Link>
+    <main className="detalle-page">
+      <nav aria-label="breadcrumb">
+        <ol className="detalle-breadcrumb">
+          <li>
+            <Link to="/">Home</Link>
           </li>
-          <li className="breadcrumb-item">
-            <Link to="/productos" className="text-decoration-none">Alimentos</Link>
+          <li>
+            <Link to="/productos">{producto.categoria || 'Productos'}</Link>
           </li>
-          <li className="breadcrumb-item active" aria-current="page">
-            {producto.nombre}
-          </li>
+          <li className="activo">{producto.nombre}</li>
         </ol>
       </nav>
 
       {alerta && (
-        <div className="alert alert-success alert-dismissible fade show text-center" role="alert">
-          {alerta}
-          <button type="button" className="btn-close" onClick={() => setAlerta('')}></button>
+        <div className="detalle-alerta" role="alert">
+          <span>{alerta}</span>
+          <div className="detalle-alerta-acciones">
+            <Link to="/carrito" className="detalle-alerta-link">
+              Ver carrito
+            </Link>
+            <button
+              type="button"
+              className="detalle-alerta-cerrar"
+              onClick={() => setAlerta('')}
+              aria-label="Cerrar alerta"
+            >
+              ×
+            </button>
+          </div>
         </div>
       )}
 
-      <section className="row g-4 mb-5">
-        <div className="col-12 col-md-6">
-          <div className="card border-0 shadow-sm p-3 mb-3 text-center rounded-3 bg-white">
-            <img
-              src={imagenPrincipal}
-              alt={producto.nombre}
-              className="img-fluid"
-              style={{ maxHeight: '380px', objectFit: 'contain' }}
-            />
-          </div>
-
-          <div className="d-flex gap-2 justify-content-center">
-            {galeria.map((img, idx) => (
-              <img
-                key={idx}
-                src={img}
-                alt={`Miniatura ${idx + 1}`}
-                className={`img-thumbnail cursor-pointer ${
-                  imagenPrincipal === img ? 'border-primary border-2' : ''
-                }`}
-                style={{ width: '80px', height: '80px', objectFit: 'cover', cursor: 'pointer' }}
-                onClick={() => setImagenPrincipal(img)}
-              />
-            ))}
-          </div>
+      <section className="detalle-card">
+        <div className="detalle-imagen-box">
+          {producto.enOferta && <span className="detalle-oferta-tag">OFERTA</span>}
+          <img
+            src={imagenPrincipal}
+            alt={producto.nombre}
+            onError={(e) => {
+              e.target.src = '/img/a.jpg';
+            }}
+          />
         </div>
 
-        <div className="col-12 col-md-6 d-flex flex-column justify-content-between">
-          <div>
-            <h1 className="fw-bold text-dark display-6 mb-2">{producto.nombre}</h1>
-            <p className="fs-3 fw-bold text-success mb-3">
-              ${producto.precio ? producto.precio.toLocaleString() : '24.000'} CLP
-            </p>
+        <div className="detalle-info">
+          <div className="detalle-meta-top">
+            <span className="detalle-categoria-badge">
+              {producto.categoria || 'General'}
+            </span>
+            {producto.codigo && (
+              <span className="detalle-codigo">Cód: {producto.codigo}</span>
+            )}
+          </div>
 
-            <hr />
+          <h1 className="detalle-titulo">{producto.nombre}</h1>
 
-            <p className="text-secondary leading-relaxed my-3 fs-6">
-              {producto.descripcion ||
-                'Alimento seco balanceado formulado con proteínas de carne y cereales seleccionados. Aporta la energía diaria necesaria para mantener huesos fuertes, pelaje brillante y una excelente digestión para tu mascota.'}
-            </p>
+          <div className="detalle-precio-box">
+            <span className="detalle-precio">
+              ${(producto.precio || 0).toLocaleString('es-CL')} CLP
+            </span>
+            {producto.enOferta && producto.precioOriginal && (
+              <span className="detalle-precio-original">
+                ${producto.precioOriginal.toLocaleString('es-CL')} CLP
+              </span>
+            )}
+          </div>
 
-            <hr />
+          {typeof producto.stock === 'number' && (
+            <span className={`detalle-stock ${claseStock}`}>
+              {producto.stock === 0
+                ? 'Sin stock disponible'
+                : `Stock disponible: ${producto.stock} unidades`}
+            </span>
+          )}
 
-            <div className="d-flex align-items-center gap-3 my-4">
-              <label htmlFor="cantidad" className="fw-bold mb-0">
-                Cantidad:
-              </label>
+          <p className="detalle-descripcion">{producto.descripcion}</p>
+
+          <div className="detalle-acciones">
+            <div className="detalle-cantidad">
+              <label htmlFor="cantidad">Cantidad:</label>
               <select
                 id="cantidad"
-                className="form-select w-auto"
                 value={cantidad}
+                disabled={producto.stock === 0}
                 onChange={(e) => setCantidad(Number(e.target.value))}
               >
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
+                {opcionesCantidad.map((num) => (
+                  <option key={num} value={num}>
+                    {num}
+                  </option>
+                ))}
               </select>
             </div>
 
             <button
-              className="btn btn-success btn-lg w-100 fw-bold py-3 text-uppercase"
+              type="button"
+              className="btn-agregar-detalle"
+              disabled={producto.stock === 0}
               onClick={handleAgregarAlCarrito}
             >
-              🛒 Añadir al carrito
+              {producto.stock === 0 ? 'Sin stock' : '🛒 Añadir al carrito'}
             </button>
           </div>
         </div>
       </section>
 
-      <section className="mt-5">
-        <h3 className="fw-bold mb-4 text-dark">Productos Relacionados</h3>
-        <div className="row g-3">
-          {relacionados.map((rel) => (
-            <div className="col-6 col-sm-4 col-md-3" key={rel.codigo}>
-              <div
-                className="card h-100 border-0 shadow-sm text-center p-2 cursor-pointer"
-                style={{ cursor: 'pointer' }}
+      {relacionados.length > 0 && (
+        <section className="relacionados-section">
+          <h2 className="relacionados-titulo">Productos Relacionados</h2>
+          <div className="relacionados-grid">
+            {relacionados.map((rel) => (
+              <article
+                className="relacionado-card"
+                key={rel.codigo || rel.id}
                 onClick={() => navigate(`/producto/${rel.codigo}`)}
               >
-                <img
-                  src={rel.imagen}
-                  alt={rel.nombre}
-                  className="card-img-top mx-auto"
-                  style={{ height: '140px', objectFit: 'contain' }}
-                />
-                <div className="card-body p-2">
-                  <p className="fw-semibold text-dark small mb-0">{rel.nombre}</p>
+                <div className="relacionado-img-wrap">
+                  <img
+                    src={rel.imagen}
+                    alt={rel.nombre}
+                    onError={(e) => {
+                      e.target.src = '/img/a.jpg';
+                    }}
+                  />
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+                <h3 className="relacionado-nombre">{rel.nombre}</h3>
+                <p className="relacionado-precio">
+                  ${(rel.precio || 0).toLocaleString('es-CL')} CLP
+                </p>
+                <button type="button" className="relacionado-btn">
+                  Ver detalle
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

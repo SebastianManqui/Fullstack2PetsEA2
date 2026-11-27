@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { registrarUsuario } from '../../data/dataService';
 
 function Registro() {
   const [formData, setFormData] = useState({
+    run: '',
     nombre: '',
+    apellidos: '',
     correo: '',
     confirmarCorreo: '',
     password: '',
     confirmPassword: '',
     telefono: '',
+    fechaNacimiento: '',
+    direccion: '',
     region: '',
     comuna: ''
   });
 
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -30,13 +37,22 @@ function Registro() {
         [name]: ''
       });
     }
+    if (apiError) setApiError('');
   };
 
   const validateForm = () => {
     const newErrors = {};
 
+    if (!formData.run.trim()) {
+      newErrors.run = 'El RUN es obligatorio.';
+    }
+
     if (!formData.nombre.trim()) {
-      newErrors.nombre = 'El nombre completo es obligatorio.';
+      newErrors.nombre = 'El nombre es obligatorio.';
+    }
+
+    if (!formData.apellidos.trim()) {
+      newErrors.apellidos = 'Los apellidos son obligatorios.';
     }
 
     if (!formData.correo.trim()) {
@@ -63,6 +79,14 @@ function Registro() {
       newErrors.confirmPassword = 'Las contraseñas no coinciden.';
     }
 
+    if (!formData.fechaNacimiento) {
+      newErrors.fechaNacimiento = 'La fecha de nacimiento es obligatoria.';
+    }
+
+    if (!formData.direccion.trim()) {
+      newErrors.direccion = 'La dirección es obligatoria.';
+    }
+
     if (!formData.region) {
       newErrors.region = 'Selecciona tu región.';
     }
@@ -74,18 +98,41 @@ function Registro() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const formErrors = validateForm();
 
     if (Object.keys(formErrors).length > 0) {
       setErrors(formErrors);
-    } else {
+      return;
+    }
+
+    setErrors({});
+    setApiError('');
+    setCargando(true);
+
+    try {
+      await registrarUsuario({
+        run: formData.run.trim(),
+        nombre: formData.nombre.trim(),
+        apellidos: formData.apellidos.trim(),
+        correo: formData.correo.trim(),
+        password: formData.password,
+        telefono: formData.telefono.trim(),
+        fechaNacimiento: formData.fechaNacimiento,
+        direccion: formData.direccion.trim(),
+        region: formData.region,
+        comuna: formData.comuna
+      });
+
       setSubmitted(true);
-      setErrors({});
       setTimeout(() => {
         navigate('/login');
       }, 1500);
+    } catch (err) {
+      setApiError(err.message || 'No se pudo completar el registro.');
+    } finally {
+      setCargando(false);
     }
   };
 
@@ -103,21 +150,80 @@ function Registro() {
             </div>
           )}
 
+          {apiError && (
+            <div className="alert alert-danger text-center py-2 small" role="alert">
+              {apiError}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} noValidate>
-            <div className="mb-3">
-              <label htmlFor="nombre" className="form-label text-uppercase fs-7 fw-semibold">
-                Nombre Completo
-              </label>
-              <input
-                type="text"
-                id="nombre"
-                name="nombre"
-                className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
-                placeholder="Ej: Juan Pérez"
-                value={formData.nombre}
-                onChange={handleChange}
-              />
-              {errors.nombre && <div className="invalid-feedback">{errors.nombre}</div>}
+            <div className="row g-2 mb-3">
+              <div className="col-md-6">
+                <label htmlFor="run" className="form-label text-uppercase fs-7 fw-semibold">
+                  RUN
+                </label>
+                <input
+                  type="text"
+                  id="run"
+                  name="run"
+                  className={`form-control ${errors.run ? 'is-invalid' : ''}`}
+                  placeholder="Ej: 12.345.678-9"
+                  value={formData.run}
+                  onChange={handleChange}
+                />
+                {errors.run && <div className="invalid-feedback">{errors.run}</div>}
+              </div>
+
+              <div className="col-md-6">
+                <label htmlFor="fechaNacimiento" className="form-label text-uppercase fs-7 fw-semibold">
+                  Fecha de Nacimiento
+                </label>
+                <input
+                  type="date"
+                  id="fechaNacimiento"
+                  name="fechaNacimiento"
+                  className={`form-control ${errors.fechaNacimiento ? 'is-invalid' : ''}`}
+                  value={formData.fechaNacimiento}
+                  onChange={handleChange}
+                />
+                {errors.fechaNacimiento && (
+                  <div className="invalid-feedback">{errors.fechaNacimiento}</div>
+                )}
+              </div>
+            </div>
+
+            <div className="row g-2 mb-3">
+              <div className="col-md-6">
+                <label htmlFor="nombre" className="form-label text-uppercase fs-7 fw-semibold">
+                  Nombres
+                </label>
+                <input
+                  type="text"
+                  id="nombre"
+                  name="nombre"
+                  className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
+                  placeholder="Ej: Juan"
+                  value={formData.nombre}
+                  onChange={handleChange}
+                />
+                {errors.nombre && <div className="invalid-feedback">{errors.nombre}</div>}
+              </div>
+
+              <div className="col-md-6">
+                <label htmlFor="apellidos" className="form-label text-uppercase fs-7 fw-semibold">
+                  Apellidos
+                </label>
+                <input
+                  type="text"
+                  id="apellidos"
+                  name="apellidos"
+                  className={`form-control ${errors.apellidos ? 'is-invalid' : ''}`}
+                  placeholder="Ej: Pérez González"
+                  value={formData.apellidos}
+                  onChange={handleChange}
+                />
+                {errors.apellidos && <div className="invalid-feedback">{errors.apellidos}</div>}
+              </div>
             </div>
 
             <div className="mb-3">
@@ -149,7 +255,9 @@ function Registro() {
                 value={formData.confirmarCorreo}
                 onChange={handleChange}
               />
-              {errors.confirmarCorreo && <div className="invalid-feedback">{errors.confirmarCorreo}</div>}
+              {errors.confirmarCorreo && (
+                <div className="invalid-feedback">{errors.confirmarCorreo}</div>
+              )}
             </div>
 
             <div className="mb-3">
@@ -181,7 +289,9 @@ function Registro() {
                 value={formData.confirmPassword}
                 onChange={handleChange}
               />
-              {errors.confirmPassword && <div className="invalid-feedback">{errors.confirmPassword}</div>}
+              {errors.confirmPassword && (
+                <div className="invalid-feedback">{errors.confirmPassword}</div>
+              )}
             </div>
 
             <div className="mb-3">
@@ -197,6 +307,22 @@ function Registro() {
                 value={formData.telefono}
                 onChange={handleChange}
               />
+            </div>
+
+            <div className="mb-3">
+              <label htmlFor="direccion" className="form-label text-uppercase fs-7 fw-semibold">
+                Dirección
+              </label>
+              <input
+                type="text"
+                id="direccion"
+                name="direccion"
+                className={`form-control ${errors.direccion ? 'is-invalid' : ''}`}
+                placeholder="Ej: Av. Providencia 1234"
+                value={formData.direccion}
+                onChange={handleChange}
+              />
+              {errors.direccion && <div className="invalid-feedback">{errors.direccion}</div>}
             </div>
 
             <div className="row g-2 mb-3">
@@ -239,8 +365,12 @@ function Registro() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-success w-100 text-uppercase fw-bold py-2 mt-3">
-              Registrar
+            <button
+              type="submit"
+              disabled={cargando}
+              className="btn btn-success w-100 text-uppercase fw-bold py-2 mt-3"
+            >
+              {cargando ? 'Registrando...' : 'Registrar'}
             </button>
 
             <p className="text-center mt-3 mb-0 text-muted small">
