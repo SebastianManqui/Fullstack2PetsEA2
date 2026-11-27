@@ -1,3 +1,10 @@
+#para levantar docker
+docker run --name mysql-pets -e MYSQL_ROOT_PASSWORD=root -p 3307:3306 -d mysql:8.0
+
+#para rvisa que se creo el contenedor
+docker ps
+
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
